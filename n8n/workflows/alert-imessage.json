@@ -1,0 +1,97 @@
+{
+  "name": "QuantFlow iMessage Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "quantflow-alerts",
+        "responseMode": "responseNode"
+      },
+      "id": "Webhook_AlertIn",
+      "name": "Webhook Alert In",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [320, 260]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "message",
+              "value": "=QuantFlow ALERT - {{$json.body.action}} {{$json.body.ticker}}\\nConfidence: {{$json.body.confidence}}% | Price: {{$json.body.price || 'N/A'}}\\nThesis: {{$json.body.reasoning}}\\nUrgency: {{$json.body.urgency || 'normal'}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "Set_MessageBody",
+      "name": "Set Message Body",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [560, 260]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.OPENCLAW_WEBHOOK_URL}}",
+        "sendBody": true,
+        "contentType": "json",
+        "jsonBody": "={\"text\":\"{{$json.message}}\",\"source\":\"quantflow\",\"channel\":\"imessage\"}",
+        "options": {}
+      },
+      "id": "HTTP_OpenClawSend",
+      "name": "Send To OpenClaw",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [820, 260]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"ok\": true, \"sent\": true}"
+      },
+      "id": "Respond_To_Backend",
+      "name": "Respond To Backend",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.2,
+      "position": [1060, 260]
+    }
+  ],
+  "connections": {
+    "Webhook Alert In": {
+      "main": [
+        [
+          {
+            "node": "Set Message Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Message Body": {
+      "main": [
+        [
+          {
+            "node": "Send To OpenClaw",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send To OpenClaw": {
+      "main": [
+        [
+          {
+            "node": "Respond To Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
